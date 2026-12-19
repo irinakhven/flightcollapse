@@ -50,6 +50,8 @@ def _build_config(args) -> Config:
         cfg.posthoc.enabled = False
     if getattr(args, "end3_tolerance", None) is not None:
         cfg.posthoc.end3_tolerance = int(args.end3_tolerance)
+    if getattr(args, "end5_window", None) is not None:
+        cfg.posthoc.end5_window = int(args.end5_window)
     if getattr(args, "no_subchain_filter", False):
         cfg.posthoc.subchain_filter = False
     if getattr(args, "subchain_ratio", None) is not None:
@@ -141,6 +143,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         "supported end (default 500, the largest tolerance "
                         "that cost no SIRV recall; 0 = identical ends only, "
                         "-1 disables the 3' rule)")
+    r.add_argument("--end5-window", dest="end5_window", type=int, metavar="BP",
+                   help="guard on the 3' rule: a merge is blocked when two "
+                        "same-chain models' 5' ends differ by more than BP "
+                        "(default 100). Negative removes the guard, so the 3' "
+                        "end is the whole rule and 5' truncation is left to the "
+                        "sub-chain filter")
     r.add_argument("--no-subchain-filter", action="store_true",
                    help="keep models whose intron chain is a contiguous "
                         "sub-chain of a better-supported model (5'-truncation "

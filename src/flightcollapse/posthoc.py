@@ -10,6 +10,15 @@ Support throughout is ``n_mols`` when it is positive, else ``n_reads``.
 
 **1. Same-chain 3' consolidation** (``posthoc.end3_tolerance``, default 500 bp)
 
+``end5_window`` is a guard on this rule, not a second tolerance: it blocks a
+merge when two same-chain models' 5' ends differ by more than it. Set it
+negative to remove the guard entirely, which makes the 3' end the whole of the
+rule and leaves 5' truncation to the fragment filter below. That is a real
+choice, not a loosening: the fragment filter only ever looks at a model whose
+chain is a STRICT sub-chain of another, so it never sees two models that share
+a chain exactly -- with the guard off, two identical chains differing only in
+where transcription started are merged, alternative TSS included.
+
 Models are partitioned by contig, strand and their exact intron chain.  No
 model is ever compared across partitions, so this rule cannot merge two
 different splice structures -- it removes terminal-end redundancy only.
@@ -188,6 +197,7 @@ def collapse_3p(
             continue
         parts[(m.contig, m.strand, tuple(_genomic_introns(m)))].append(m)
 
+    unlimited5 = end5 < 0
     for members in parts.values():
         if len(members) == 1:
             kept.append(members[0])
@@ -214,7 +224,8 @@ def collapse_3p(
             phantom = 0
             for p in range(lo, hi):
                 j = by_three[p]
-                if not alive[j] or abs(five[j] - five[ri]) > end5:
+                if not alive[j] or (not unlimited5
+                                    and abs(five[j] - five[ri]) > end5):
                     continue
                 alive[j] = False
                 m = members[j]

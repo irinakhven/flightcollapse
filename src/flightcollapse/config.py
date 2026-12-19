@@ -1065,7 +1065,12 @@ class PosthocParams:
     #: SIRV arm; at 1000 the annotation-free arm loses a true model.  A negative
     #: value switches the 3' rule off, 0 merges only identical 3' ends.
     end3_tolerance: int = 500
-    #: 5' window (bp) that two same-chain models must also share to merge.
+    #: 5' window (bp) that two same-chain models must also share to merge. A
+    #: guard on rule 1, not a second tolerance. NEGATIVE removes it, which makes
+    #: the 3' end the whole rule and leaves 5' truncation to the sub-chain
+    #: filter -- at the price of merging two identical chains that differ only
+    #: in where transcription started, since the sub-chain filter never
+    #: compares two models that share a chain exactly.
     end5_window: int = 100
     #: Reference-free removal of models whose chain is a contiguous sub-chain
     #: of a better-supported model (5'-truncation / fragment class).
@@ -1422,8 +1427,11 @@ class Config:
                         "or set secondpass.end3_filter=false."
                     )
         ph = self.posthoc
-        if ph.end5_window < 0:
-            problems.append("posthoc.end5_window must be >= 0")
+        if ph.end5_window < 0 and not ph.subchain_filter:
+            problems.append(
+                "posthoc.end5_window is negative, which removes the 5' guard "
+                "from the 3' rule, but posthoc.subchain_filter is off -- then "
+                "nothing is looking at the 5' end at all")
         if ph.subchain_ratio < 1.0:
             problems.append("posthoc.subchain_ratio must be >= 1 (a container "
                             "less supported than its fragment is not a container)")

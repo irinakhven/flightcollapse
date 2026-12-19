@@ -138,3 +138,56 @@ Cross-version check, outside the suite: 0.5.1 and 0.6.0 `--no-posthoc` run over
 the same simulated dataset produce all fifteen output files identical — twelve
 byte for byte, and the three gzipped ones byte for byte after decompression,
 the containers differing only in the wall clock gzip writes into its header.
+
+---
+
+# flightcollapse 0.6.1
+
+## Fixed
+
+- `posthoc.filter_subchains` indexed candidate containers on `(strand, position
+  bucket)` without the contig. `_is_fragment_of` rejects a cross-contig pair, so
+  the definition was always right; the index was not. The pipeline calls the
+  filter once per contig, so **no 0.6.0 run is affected** — every model it saw
+  was already on one contig. It bites the moment the function is called on a
+  whole catalogue at once, which is exactly what the 3' tolerance sweep does:
+  two contigs share coordinates, and a chr2 model would have been offered as the
+  container for an identically placed chr1 one. Now keyed on
+  `(contig, strand, bucket)`, with the exon index likewise.
+  `tests/test_posthoc.py::test_a_fragment_never_crosses_a_contig` pins it, and
+  checks the same pair on one contig is still removed so the guard is not a
+  blanket refusal.
+
+Suite: 432 passed, 10 skipped.
+
+## Not changed
+
+Rules, defaults, outputs and the audit are identical to 0.6.0. A 0.6.0 run and a
+0.6.1 run of the same sample produce the same catalogue.
+
+---
+
+# flightcollapse 0.6.2
+
+## Added
+
+- `posthoc.end5_window` accepts a **negative** value, which removes the 5' guard
+  from the 3' rule entirely: same contig, same strand, same exact intron chain
+  and 3' ends within `end3_tolerance` becomes the whole of rule 1, and the 5'
+  end is left to the sub-chain filter. CLI: `--end5-window BP`.
+
+  This is a real choice rather than a loosening, and the docstring says so. The
+  sub-chain filter only ever compares a model whose chain is a STRICT sub-chain
+  of another, so it never sees two models that share a chain exactly — with the
+  guard off, two identical chains differing only in where transcription started
+  merge, alternative TSS included. With the guard on, a 5'-truncated copy of a
+  model never merges either, because it shares that model's chain exactly and so
+  is invisible to the filter as well. The guard decides which of those two you
+  would rather have.
+
+  `validate()` rejects a negative `end5_window` together with
+  `subchain_filter = false`: nothing would be looking at the 5' end at all.
+
+Defaults are unchanged — `end5_window` is still 100.
+
+Suite: 434 passed, 10 skipped.

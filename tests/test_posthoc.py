@@ -506,3 +506,48 @@ def test_a_fragment_never_crosses_a_contig():
     frag.contig = "chr1"
     out, _ = _filter([full, frag])
     assert out == [full]
+
+
+def test_a_negative_5p_window_removes_the_guard():
+    """The 3' end becomes the whole rule, and 5' truncation is the filter's job.
+
+    Two models that share a chain exactly can only differ at the 5' inside their
+    first exon, so the fixture needs a long one. Such a pair is a truncation the
+    sub-chain filter will never see -- it only compares a model whose chain is a
+    STRICT sub-chain of another. Either the 3' rule merges them or nothing does.
+    """
+    LONG = [(1000, 6000), (8000, 8100), (9000, 9100), (10000, 10600)]
+    rep = mk(LONG, n=100)
+    deep5 = mk([(5000, 6000)] + LONG[1:], n=20)          # 5' end 4 kb later
+    from flightcollapse.posthoc import _genomic_introns
+    assert _genomic_introns(deep5) == _genomic_introns(rep), "same chain"
+    out, _ = collapse_3p([rep, deep5], 200, 100, None, 0, "INFERRED", "chr1", [])
+    assert len(out) == 2, "the 100 bp guard blocks it"
+    rep = mk(LONG, n=100)
+    deep5 = mk([(5000, 6000)] + LONG[1:], n=20)
+    out, _ = collapse_3p([rep, deep5], 200, -1, None, 0, "INFERRED", "chr1", [])
+    assert len(out) == 1 and out[0] is rep and out[0].n_reads == 120
+    # the 3' end still rules, however open the 5' is
+    far = mk(LONG[:-1] + [(10000, 11600)], n=20)
+    out, _ = collapse_3p([mk(LONG, n=100), far], 200, -1, None, 0, "INFERRED", "chr1", [])
+    assert len(out) == 2
+
+
+def test_config_rejects_an_open_5p_window_with_no_fragment_filter():
+    """Nothing would be looking at the 5' end at all, which is not a setting."""
+    def problems(**ph):
+        c = Config(bam="x.bam", reference_gtf="x.gtf")
+        for k, v in ph.items():
+            setattr(c.posthoc, k, v)
+        try:
+            c.validate()
+        except ValueError as e:
+            return str(e)
+        return ""
+
+    assert "nothing is looking at the 5' end" in problems(
+        end5_window=-1, subchain_filter=False)
+    assert "nothing is looking at the 5' end" not in problems(
+        end5_window=-1, subchain_filter=True)
+    assert "nothing is looking at the 5' end" not in problems(
+        end5_window=100, subchain_filter=False)
