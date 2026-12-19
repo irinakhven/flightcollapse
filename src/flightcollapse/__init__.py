@@ -33,7 +33,7 @@ from .config import (
 )
 from .model import TranscriptModel
 
-__version__ = "0.1.18"
+__version__ = "0.5.1"
 __all__ = [
     "Config",
     "AlignmentGates",

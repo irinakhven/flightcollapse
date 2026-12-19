@@ -3,4 +3,5 @@ include LICENSE
 include PUBLISHING.md
 recursive-include docs *.md *.png *.svg *.pdf
 recursive-include tests *.py
-
+recursive-include experiments *.py *.md *.sh *.tsv *.txt
+recursive-include tools *.py *.md *.sh *.tsv *.txt
