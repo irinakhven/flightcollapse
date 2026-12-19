@@ -293,17 +293,21 @@ def filter_subchains(
     # positional index: every intron of every possible container, and every
     # exon, so a fragment is matched against the handful of models that share a
     # coordinate instead of against the whole contig
-    by_donor: Dict[Tuple[str, int], List[Tuple[TranscriptModel, int]]] = defaultdict(list)
-    exon_rows: Dict[str, List[Tuple[int, int, TranscriptModel]]] = defaultdict(list)
+    # Keyed on (contig, strand): the pipeline calls this once per contig, but the
+    # function is public and _is_fragment_of rejects a cross-contig pair, so the
+    # index has to as well -- two contigs share coordinates, and a bucket that
+    # ignored the contig would offer chr2 models as containers for chr1 ones.
+    by_donor: Dict[Tuple[str, str, int], List[Tuple[TranscriptModel, int]]] = defaultdict(list)
+    exon_rows: Dict[Tuple[str, str], List[Tuple[int, int, TranscriptModel]]] = defaultdict(list)
     for b in cand:
         bi = introns[id(b)]
         for k, (d, _a) in enumerate(bi):
-            by_donor[(b.strand, d // _BUCKET)].append((b, k))
+            by_donor[(b.contig, b.strand, d // _BUCKET)].append((b, k))
         if bi:                                   # only spliced models contain
             for (x, y) in b.exons:
-                exon_rows[b.strand].append((x, y, b))
-    exon_idx: Dict[str, Tuple[List[int], List[Tuple[int, int, TranscriptModel]], List[int]]] = {}
-    for strand, rows in exon_rows.items():
+                exon_rows[(b.contig, b.strand)].append((x, y, b))
+    exon_idx: Dict[Tuple[str, str], Tuple[List[int], List[Tuple[int, int, TranscriptModel]], List[int]]] = {}
+    for key, rows in exon_rows.items():
         rows.sort(key=lambda r: r[0])
         starts = [r[0] for r in rows]
         run_max = []
@@ -311,14 +315,14 @@ def filter_subchains(
         for r in rows:                           # running max end, so the scan
             hi = max(hi, r[1])                   # below can stop early
             run_max.append(hi)
-        exon_idx[strand] = (starts, rows, run_max)
+        exon_idx[key] = (starts, rows, run_max)
 
     def _containers_for(a: TranscriptModel) -> List[TranscriptModel]:
         ai = introns[id(a)]
         need = ratio * max(sup[id(a)], 1)
         out: List[TranscriptModel] = []
         if not ai:
-            ent = exon_idx.get(a.strand)
+            ent = exon_idx.get((a.contig, a.strand))
             if ent is None:
                 return out
             starts, rows, run_max = ent
@@ -336,7 +340,7 @@ def filter_subchains(
         d0, a0 = ai[0]
         seen = set()
         for bucket in range((d0 - fuzzy) // _BUCKET, (d0 + fuzzy) // _BUCKET + 1):
-            for b, k in by_donor.get((a.strand, bucket), ()):
+            for b, k in by_donor.get((a.contig, a.strand, bucket), ()):
                 if b is a or id(b) in seen:
                     continue
                 bi = introns[id(b)]

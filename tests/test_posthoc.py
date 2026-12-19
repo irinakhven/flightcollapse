@@ -482,3 +482,27 @@ def test_the_two_rules_run_in_the_documented_order(sim, tmp_path_factory):
                        mk([(3050, 3100), (5000, 5600)], n=9)],
                       "chr1", None, cfg(end3_tolerance=-1))
     assert len(res.models) == 3
+
+
+def test_a_fragment_never_crosses_a_contig():
+    """The pipeline calls the filter per contig; the function must not rely on it.
+
+    Two contigs share coordinates. An index bucketed on position alone would
+    offer a chr2 model as the container for an identically-placed chr1 one, and
+    the 0.6.0 sweep -- which applies the rules to a whole catalogue at once --
+    would quietly delete real models.
+    """
+    full = mk(FOUR, n=100)
+    frag = mk([(3050, 3100), (4000, 4100), (5000, 5600)], n=10)
+    frag.contig = "chr2"
+    out, st = _filter([full, frag])
+    assert len(out) == 2 and st["subchain_removed"] == 0
+    mono = mk([(5100, 5600)], n=5, category="monoexon_3UTR")
+    mono.contig = "chr2"
+    out, st = _filter([full, mono])
+    assert len(out) == 2 and st["subchain_removed"] == 0
+    # and the same pair on one contig is still removed, so the guard is not a
+    # blanket refusal
+    frag.contig = "chr1"
+    out, _ = _filter([full, frag])
+    assert out == [full]
