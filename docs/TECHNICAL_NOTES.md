@@ -381,3 +381,97 @@ internal-priming site goes sharply negative.
   gene *can* be a genuine proximal APA event. `secondpass.remove_classes` is a
   list for that reason — `["C", "E"]` keeps class D while still removing the
   intron-spanning and out-of-structure cases.
+
+## v0.6.0: the final consolidation
+
+Two rules run per contig as step 8b, after the second pass and before any read
+bookkeeping. The placement is the whole point: `group.txt`, `read_stat`, the
+abundance tables and the molecule matrix are all produced in step 9, so a model
+removed here was never in them, and nothing downstream has to be reconciled
+afterwards. The order inside the step is fixed — 3' consolidation first, then
+the fragment filter — so the support ratio the fragment filter tests is a
+consolidated count rather than a count that is about to change.
+
+Support means `n_mols` where it is positive and `n_reads` otherwise, in both
+rules and in the audit.
+
+### Why the representative is not the longest model
+
+The obvious choice for a 3' collapse is to keep the longest end, on the theory
+that it is the least truncated. On SIRV Set 4 that choice loses exact-match
+recall as the tolerance grows, because a genuine proximal cleavage site gets
+absorbed into a longer neighbour and the model that matched the reference stops
+existing. Ordering by annotated end, then support, then length holds recall at
+its N = 0 value in both the annotated and the annotation-free arm while still
+removing the duplicates. The annotated flag comes from `end_is_annotated`,
+which the terminal-ends stage writes only when a reference was supplied; with
+no reference it is absent everywhere and the rule degrades cleanly to support
+order.
+
+### Why the clusters are anchored
+
+Within a chain, a model is absorbed when both its ends are within tolerance *of
+the representative* — never of whichever model was absorbed last. Chaining
+pairwise lets a dense run of 3' ends 400 bp apart merge things kilobases apart
+at a 500 bp setting, and the span of a cluster then grows with how many models
+the locus happens to carry rather than with the parameter. This is the same
+reason `compare._match_block` rejected single linkage. The test fixture pins
+it: ends at 0, 400 and 800 with a 500 bp tolerance give two clusters, not one.
+
+### Why the 5' window is not a parameter
+
+`end5_window` is a guard, fixed at 100 bp. Widening it lets the rule merge
+models that differ by an alternative TSS, which is a different transcript and
+not terminal-end redundancy. The user-facing tolerance is on the 3' end only
+because that is the end an oligo-dT protocol actually measures; the 5' end is a
+percentile over a degraded read pile and has no business driving a merge.
+
+### Why the fragment filter needs the terminal check
+
+The contiguous sub-chain test alone would remove alternative-first-exon
+isoforms, which share every junction of a longer model and differ only in where
+they start. The terminal check asks where the first exon *begins*: a 5'
+truncation starts inside the container's matching exon, while an alternative
+first exon starts inside the upstream intron, before that exon. Dropping the
+check costs recall in the annotation-free arm. `subchain_terminal_slack`
+(50 bp) is the tolerance on "inside", not a licence to ignore the question.
+
+Decisions are taken in one pass against the pre-filter supports. Iterating
+would let a model removed early change the ratio for a model considered later,
+which makes the result depend on iteration order. When a container is itself
+removed, the fragment resolves to the final surviving container, so reads never
+land on a model that is not in the catalogue.
+
+### Scale
+
+Both rules are indexed. The fragment search looks a candidate's first intron up
+in a positional index of every intron on the contig and checks only the models
+that share that coordinate; mono-exonic candidates go through an exon index
+with a running-maximum end so the scan can stop early. The 3' rule bisects a
+position-sorted view of each chain partition rather than scanning it.
+
+The all-pairs form of the fragment filter is what a direct reading of the rule
+produces, and it is 88x slower at 1,800 models on one synthetic contig — a gap
+that widens quadratically. At 9,000 models per contig the indexed form takes
+0.1 s; all-pairs takes about 25 s, which across a whole genome is 20 minutes
+per sample spent on a stage that is supposed to tidy the output. The indexed
+form is checked against the literal definition on random catalogues in
+`tests/test_posthoc.py::test_indexed_filter_matches_the_brute_force_definition`,
+because an optimisation that quietly decides something different from the rule
+it implements is worse than the slow version.
+
+### What the consolidation cannot do
+
+* It cannot merge two different splice structures. Partitioning is on the exact
+  intron chain, so the 3' rule has no way to reach across one.
+* It cannot recover a model the earlier stages dropped; it only removes.
+* It overlaps with `monoexon.demote_contained_fragments` and with the second
+  pass's class C/D removal, which reach the same mono-exonic fragments earlier.
+  On a default run there is usually little left for it to do there, and its
+  work is on the spliced 5'-truncation class instead. Tests that are about the
+  first-pass mono-exon track therefore pin `posthoc.enabled = False`, the same
+  way they already pin the second pass off.
+* `--no-posthoc` reproduces 0.5.x output exactly. Verified by running 0.5.1 and
+  0.6.0 `--no-posthoc` over the same simulated dataset: all fifteen output
+  files match, twelve byte for byte and the three gzipped ones byte for byte
+  after decompression (a `.gz` header carries the wall clock of the run).

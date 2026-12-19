@@ -63,6 +63,7 @@ class ContigResult:
     model_reports: List[Dict[str, object]] = field(default_factory=list)
     mono_reject_rows: List[Dict[str, object]] = field(default_factory=list)
     secondpass_audit: List[Dict[str, object]] = field(default_factory=list)
+    posthoc_audit: List[Dict[str, object]] = field(default_factory=list)
     accounting: Dict[str, int] = field(default_factory=dict)
     merge_stats: Dict[str, int] = field(default_factory=dict)
     summary: Dict[str, object] = field(default_factory=dict)

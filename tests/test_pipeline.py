@@ -158,6 +158,9 @@ def test_the_demotion_is_attributable(sim, tmp_path_factory):
     # pass off here keeps this test measuring what it was written to measure;
     # tests/test_secondpass.py covers the removal itself.
     cfg.secondpass.enabled = False
+    # 0.6.0: likewise the final consolidation, which would fold this
+    # mono-exon fragment into its spliced container (tests/test_posthoc.py).
+    cfg.posthoc.enabled = False
     run(cfg)
     t = pd.read_csv(out / "nd.models.tsv", sep="\t", low_memory=False)
     m = t[t["category"] == "monoexon_3UTR"]

@@ -1044,6 +1044,49 @@ class SecondPassParams:
 
 
 @dataclass
+class PosthocParams:
+    """Final catalogue consolidation.  New in 0.6.0; see ``posthoc.py``.
+
+    Benchmarked on SIRV Set 4 (BD144_kin HEK, 69 conventional SIRVs), exact
+    match = junctions +/- 5 bp and ends +/- 50 bp.  Against the same run with
+    both rules off (0.28 / 0.84 / 0.42 precision / recall / F1 without
+    annotation), these defaults give 0.82 / 0.84 / 0.83 without annotation and
+    0.86 / 0.87 / 0.86 with it -- recall unchanged in both arms.  The fragment
+    filter alone, at end3_tolerance = 0, already takes annotation-free precision
+    from 0.28 to 0.54 at no cost in recall.
+
+    Defaults are not tuned per sample.  HM and ND confirm them before release.
+    """
+
+    enabled: bool = True
+    write_audit: bool = True
+    #: 3' end tolerance (bp) for merging models with an IDENTICAL intron chain.
+    #: 500 is the largest tolerance that cost no exact-match recall in either
+    #: SIRV arm; at 1000 the annotation-free arm loses a true model.  A negative
+    #: value switches the 3' rule off, 0 merges only identical 3' ends.
+    end3_tolerance: int = 500
+    #: 5' window (bp) that two same-chain models must also share to merge.
+    end5_window: int = 100
+    #: Reference-free removal of models whose chain is a contiguous sub-chain
+    #: of a better-supported model (5'-truncation / fragment class).
+    subchain_filter: bool = True
+    #: Container support must be >= ratio x the fragment's support.
+    subchain_ratio: float = 2.0
+    #: Junction tolerance (bp) when matching a sub-chain.
+    subchain_fuzzy: int = 5
+    #: A fragment's terminal exons must lie inside the container's matching
+    #: exons, +/- this many bp. Protects alternative first/last exons that
+    #: start inside an upstream intron, which are not truncations.
+    subchain_terminal_slack: int = 50
+    #: Categories never removed by the sub-chain rule (an exact annotated
+    #: intron chain is evidence in itself).
+    protected_categories: List[str] = field(default_factory=lambda: ["FSM"])
+    #: Move a removed fragment's reads onto its container (True) or leave
+    #: them unassigned and count them (False).
+    fold_reads: bool = True
+
+
+@dataclass
 class Config:
     bam: str = ""
     reference_gtf: str = ""
@@ -1098,6 +1141,7 @@ class Config:
     output: OutputParams = field(default_factory=OutputParams)
     parallel: ParallelParams = field(default_factory=ParallelParams)
     secondpass: SecondPassParams = field(default_factory=SecondPassParams)
+    posthoc: PosthocParams = field(default_factory=PosthocParams)
 
     #: Deprecated alias for ``parallel.workers``, kept because it was already a
     #: config key.  Used only when ``parallel.workers`` is left at 1.
@@ -1377,6 +1421,14 @@ class Config:
                         "unconditionally. Supply an input, enable the backstop, "
                         "or set secondpass.end3_filter=false."
                     )
+        ph = self.posthoc
+        if ph.end5_window < 0:
+            problems.append("posthoc.end5_window must be >= 0")
+        if ph.subchain_ratio < 1.0:
+            problems.append("posthoc.subchain_ratio must be >= 1 (a container "
+                            "less supported than its fragment is not a container)")
+        if ph.subchain_fuzzy < 0 or ph.subchain_terminal_slack < 0:
+            problems.append("posthoc.subchain_fuzzy and subchain_terminal_slack must be >= 0")
         if problems:
             raise ValueError("invalid configuration:\n  - " + "\n  - ".join(problems))
 
@@ -1405,6 +1457,7 @@ class Config:
             "output": OutputParams,
             "parallel": ParallelParams,
             "secondpass": SecondPassParams,
+            "posthoc": PosthocParams,
         }
         kw: Dict[str, Any] = {}
         known = {f.name for f in fields(cls)}

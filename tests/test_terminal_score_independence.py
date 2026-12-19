@@ -172,6 +172,10 @@ def test_a_monoexonic_model_can_be_a_terminal_positive(sim, tmp_path_factory):
     # pass off here keeps this test measuring what it was written to measure;
     # tests/test_secondpass.py covers the removal itself.
     cfg.secondpass.enabled = False
+    # 0.6.0: and the final consolidation off for the same reason -- its
+    # sub-chain rule folds a mono-exon model lying inside a spliced model's
+    # exon into it, which is exactly the fragment this test needs to survive.
+    cfg.posthoc.enabled = False
     run(cfg)
 
     tbl = pd.read_csv(out / "mt.models.tsv", sep="\t", low_memory=False)

@@ -43,6 +43,7 @@ import pysam
 from . import chains as chainmod
 from . import parallel as pmod
 from . import secondpass as spmod
+from . import posthoc as phmod
 from . import substitute as submod
 from . import junctions as jmod
 from . import output as omod
@@ -340,6 +341,7 @@ def run(cfg: Config) -> Dict[str, object]:
     model_reports: List[Dict[str, object]] = []
     mono_reject_rows: List[Dict[str, object]] = []
     secondpass_rows: List[Dict[str, object]] = []
+    posthoc_rows: List[Dict[str, object]] = []
     per_contig: Dict[str, Dict[str, object]] = {}
     failed: Dict[str, str] = {}
     stitch_plan: List[Tuple[str, List[str]]] = []
@@ -372,6 +374,10 @@ def run(cfg: Config) -> Dict[str, object]:
             junction_frames.append(res.junction_frame)
         model_reports.extend(res.model_reports)
         mono_reject_rows.extend(res.mono_reject_rows)
+        for row in res.posthoc_audit:
+            mi = int(row.get("into_model_index", -1))
+            row["into_model_id"] = contig_ids[mi] if 0 <= mi < len(contig_ids) else ""
+            posthoc_rows.append(row)
         for row in res.secondpass_audit:
             mi = int(row.get("model_index", -1))
             row["model_id"] = contig_ids[mi] if 0 <= mi < len(contig_ids) else ""
@@ -395,6 +401,8 @@ def run(cfg: Config) -> Dict[str, object]:
 
     if secondpass_rows and cfg.secondpass.write_audit:
         spmod.write_audit(secondpass_rows, cfg.outpath(".secondpass.tsv"))
+    if cfg.posthoc.enabled and cfg.posthoc.write_audit:
+        phmod.write_audit(posthoc_rows, cfg.outpath(".posthoc.tsv"))
 
     _write_all(cfg, all_models, cell_counts, group_chain_rows,
                substitution_rows, junction_frames,
@@ -427,6 +435,20 @@ def run(cfg: Config) -> Dict[str, object]:
     }
     report["read_stat_rows"] = int(stitched.get("read_stat_rows", 0))
     report["reads_unassigned"] = int(n_unassigned)
+    if cfg.posthoc.enabled:
+        _ph = [r.summary.get("posthoc", {}) for r in results.values() if r.ok and r.summary]
+        report["posthoc"] = {
+            "end3_tolerance": int(cfg.posthoc.end3_tolerance),
+            "end5_window": int(cfg.posthoc.end5_window),
+            "subchain_filter": bool(cfg.posthoc.subchain_filter),
+            "subchain_ratio": float(cfg.posthoc.subchain_ratio),
+            "models_before": int(sum(d.get("models_before", 0) for d in _ph)),
+            "models_after": int(sum(d.get("models_after", 0) for d in _ph)),
+            "end3_models_absorbed": int(sum(d.get("end3_models_absorbed", 0) for d in _ph)),
+            "subchain_removed": int(sum(d.get("subchain_removed", 0) for d in _ph)),
+            "subchain_reads_folded": int(sum(d.get("subchain_reads_folded", 0) for d in _ph)),
+            "audit": cfg.outpath(".posthoc.tsv") if cfg.posthoc.write_audit else "",
+        }
     if cfg.secondpass.enabled:
         report["second_pass"] = _second_pass_report(
             per_contig, secondpass_rows, cfg
@@ -944,6 +966,22 @@ def _run_contig(shared: "_Shared", contig: str) -> ContigResult:
                   f"{sp_stats.get('inferred_models_created', 0):,} inferred, "
                   f"{sp_stats.get('end3_dropped', 0):,} end3_novel dropped)")
 
+    # -- 8b. final consolidation (0.6.0) -----------------------------------
+    # Same-chain 3' collapse, then the reference-free sub-chain filter. Like
+    # the second pass it runs BEFORE bookkeeping, so every read table and the
+    # per-cell matrix describe the consolidated catalogue.
+    n_before_posthoc = len(contig_models)
+    ph_res = phmod.run_posthoc(contig_models, contig, reads, cfg)
+    contig_models = ph_res.models
+    out.posthoc_audit = ph_res.audit
+    ph_stats = ph_res.stats
+    if cfg.posthoc.enabled and n_before_posthoc != len(contig_models):
+        _log(cfg, f"[{contig}] post-hoc: {n_before_posthoc:,} -> "
+                  f"{len(contig_models):,} models "
+                  f"({ph_stats.get('end3_models_absorbed', 0):,} merged at 3' "
+                  f"tolerance {cfg.posthoc.end3_tolerance} bp, "
+                  f"{ph_stats.get('subchain_removed', 0):,} sub-chain fragments removed)")
+
     # -- 9. bookkeeping ----------------------------------------------------
     # Local model indices, not ids: the parent assigns ids once every contig
     # has reported, and substitutes them into the shards while stitching.
@@ -1015,6 +1053,11 @@ def _run_contig(shared: "_Shared", contig: str) -> ContigResult:
         "secondpass_end3_dropped_reads": sp_stats.get("end3_dropped_reads", 0),
         "secondpass_end3_reads_folded": sp_stats.get(
             "end3_dropped_reads_folded", 0),
+        "posthoc_end3_models_absorbed": ph_stats.get("end3_models_absorbed", 0),
+        "posthoc_end3_reads_moved": ph_stats.get("end3_reads_moved", 0),
+        "posthoc_subchain_models_removed": ph_stats.get("subchain_removed", 0),
+        "posthoc_subchain_reads_folded": ph_stats.get("subchain_reads_folded", 0),
+        "posthoc_subchain_reads_unassigned": ph_stats.get("subchain_reads_unassigned", 0),
         "secondpass_reads_unassigned": (
             sp_stats.get("end3_dropped_reads_unassigned", 0)
             + sp_stats.get("monoexon_removed_no_target_reads", 0)
@@ -1037,6 +1080,8 @@ def _run_contig(shared: "_Shared", contig: str) -> ContigResult:
         "candidate_chains": int(candidate.sum()),
         "models": len(contig_models),
         "models_before_second_pass": n_before,
+        "models_before_posthoc": n_before_posthoc,
+        "posthoc": ph_stats,
         "models_intron_retention": n_ir,
         "models_readthrough": n_rt,
         "models_with_associated_transcript": n_named,

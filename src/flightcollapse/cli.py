@@ -46,6 +46,14 @@ def _build_config(args) -> Config:
         cfg.parallel.workers = int(args.workers)
     if getattr(args, "no_second_pass", False):
         cfg.secondpass.enabled = False
+    if getattr(args, "no_posthoc", False):
+        cfg.posthoc.enabled = False
+    if getattr(args, "end3_tolerance", None) is not None:
+        cfg.posthoc.end3_tolerance = int(args.end3_tolerance)
+    if getattr(args, "no_subchain_filter", False):
+        cfg.posthoc.subchain_filter = False
+    if getattr(args, "subchain_ratio", None) is not None:
+        cfg.posthoc.subchain_ratio = float(args.subchain_ratio)
     if getattr(args, "quiet", False):
         cfg.verbose = False
     if getattr(args, "no_strict", False):
@@ -126,6 +134,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                    help="emit the first-pass catalogue unfiltered: no mono-exon "
                         "A-E classification, no end3_novel gate. The second-pass "
                         "evidence columns are still measured and written")
+    r.add_argument("--end3-tolerance", dest="end3_tolerance", type=int, metavar="BP",
+                   help="post-hoc 3' tolerance (bp): models with an identical "
+                        "intron chain, 5' ends within posthoc.end5_window and "
+                        "3' ends within BP are merged onto the annotated / most "
+                        "supported end (default 500, the largest tolerance "
+                        "that cost no SIRV recall; 0 = identical ends only, "
+                        "-1 disables the 3' rule)")
+    r.add_argument("--no-subchain-filter", action="store_true",
+                   help="keep models whose intron chain is a contiguous "
+                        "sub-chain of a better-supported model (5'-truncation "
+                        "fragments); by default they are folded into it")
+    r.add_argument("--subchain-ratio", dest="subchain_ratio", type=float, metavar="X",
+                   help="container must carry >= X times the fragment's support "
+                        "for the fragment to be removed (default 2)")
+    r.add_argument("--no-posthoc", action="store_true",
+                   help="skip the final consolidation entirely (0.5.x behaviour)")
     r.add_argument("--no-strict", action="store_true",
                    help="report failed invariants instead of exiting non-zero")
     r.add_argument("-q", "--quiet", action="store_true")

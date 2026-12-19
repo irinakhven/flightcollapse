@@ -257,6 +257,11 @@ def test_mono_exon_models_are_tiered_too(sim, tmp_path_factory):
     cfg.output.outdir, cfg.output.prefix = str(out), "mt"
     cfg.verbose, cfg.strict_invariants = False, False
     cfg.monoexon.demote_terminal_exon_fragments = False   # so one survives
+    # 0.6.0: this test is about first-pass mono-exon tiering, so the final
+    # consolidation is pinned off. With it on, the surviving mono-exon model is
+    # (correctly) folded into the spliced model whose exon contains it, which is
+    # the sub-chain rule doing its job rather than this behaviour changing.
+    cfg.posthoc.enabled = False
     cfg.monoexon.demote_contained_fragments = False
     # 0.5.0: this test is about the FIRST pass -- whether the mono-exon
     # track emits and tiers a fragment model. The second pass would then

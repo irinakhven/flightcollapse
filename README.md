@@ -1,4 +1,4 @@
-# flightcollapse v0.5.0
+# flightcollapse v0.6.0
 
 `flightcollapse` collapses aligned long reads into reference-anchored transcript
 models for oligo-dT single-cell Iso-Seq / FLIGHT-seq data. It is designed to
@@ -6,6 +6,65 @@ preserve supported novelty without turning 5' truncation, weak splice junctions,
 PCR duplication, or internal priming into transcript models.
 
 See [provenance and validation](docs/SCHEME_VALIDATION.md).
+
+## New in v0.6.0: final consolidation (3' tolerance + fragment filter)
+
+A last stage runs on every contig after the second pass and before read
+bookkeeping, so `group.txt`, `read_stat`, the abundance tables and the
+molecule matrix all describe the consolidated catalogue. Both rules move
+reads; neither drops read mass (`fold_reads = true`). Every decision is written
+to `{prefix}.posthoc.tsv`.
+
+**1. Same-chain 3' consolidation (`--end3-tolerance`, default 500 bp).**
+Models are compared only within one contig, strand and *identical* intron
+chain, so two splice structures are never merged. Within a chain the
+representative is the annotated 3' end if there is one, otherwise the best
+supported end, then the longest. Models whose 5' end is within
+`posthoc.end5_window` (100 bp) and whose 3' end is within the tolerance **of
+that representative** are absorbed; the next unabsorbed model starts the next
+cluster, so no cluster spans more than the tolerance however dense the
+catalogue is. 500 bp is the largest tolerance that cost no exact-match recall
+in either SIRV arm. `--end3-tolerance 0` merges only identical 3' ends and
+`-1` switches the rule off.
+
+The 5' window is a guard rather than a knob: it is what stops the rule from
+merging models that differ by an alternative TSS.
+
+**2. Reference-free sub-chain (fragment) filter (on by default).**
+A model is removed, and its reads folded into the container, when all of
+these hold:
+
+- its ordered intron chain is a contiguous sub-chain of a longer model on the
+  same strand, every junction within ±5 bp;
+- its terminal exons lie inside the matching exons of that model, ±50 bp, so
+  an alternative first exon starting inside an intron is kept;
+- the container carries ≥ 2× its support (`--subchain-ratio`).
+
+A mono-exonic model inside one exon of such a model is also a fragment.
+Exact annotated chains (FSM) are never removed, and INFERRED models are left
+alone. `--no-subchain-filter` disables the rule.
+
+SIRV Set 4 benchmark (BD144_kin, 69 conventional SIRVs, exact model = junctions
+±5 bp, ends ±50 bp), starting from the 0.5.1 output:
+
+| arm | read filter | N = 0 | N = 200 | **N = 500** | N = 1000 |
+|---|---|---|---|---|---|
+| no annotation | none | 0.54 / 0.84 / 0.66 | 0.73 / 0.84 / 0.78 | **0.82 / 0.84 / 0.83** | 0.86 / 0.83 / 0.84 |
+| no annotation | ≥ 50 reads | 0.76 / 0.84 / 0.80 | 0.83 / 0.84 / 0.83 | **0.88 / 0.84 / 0.86** | 0.89 / 0.83 / 0.86 |
+| reference | none | 0.74 / 0.87 / 0.80 | 0.80 / 0.87 / 0.83 | **0.86 / 0.87 / 0.86** | 0.92 / 0.87 / 0.90 |
+| reference | ≥ 50 reads | 0.87 / 0.87 / 0.87 | 0.92 / 0.87 / 0.90 | **0.94 / 0.87 / 0.90** | 0.94 / 0.87 / 0.90 |
+
+Values are precision / recall / F1; N is the 3' tolerance, both rules applied.
+The same run with neither rule scores 0.28 / 0.84 / 0.42 without annotation, so
+the fragment filter alone (the N = 0 column) is worth 26 points of precision at
+no cost in recall. **N = 500 is the largest tolerance that loses no recall in
+either arm**; at N = 1000 the annotation-free arm gives up one true model. Read
+mass is conserved exactly, and `--no-posthoc` restores 0.5.x output byte for
+byte.
+
+Other annotation-free callers on the same data: IsoQuant 0.89 / 0.67 / 0.76,
+FLAIR transcriptome mode 0.53 / 0.86 / 0.65 (0.69 / 0.86 / 0.77 at ≥ 50 reads),
+Bambu 1.00 / 0.25 / 0.40.
 
 ## New in v0.5.0: parallel contigs, and a second filtering pass
 
@@ -308,6 +367,10 @@ The current implementation follows the scheme:
    held to the six-tier terminal gate. Contigs 1-7 run in parallel when `-j`
    is given; ids, read assignments and the molecule matrix are assembled in the
    parent, in contig order.
+8. (v0.6.0) Consolidate the catalogue: merge same-chain models whose 3' ends
+   lie within the tolerance (default 200 bp) onto the annotated / best
+   supported end, then fold contiguous sub-chain fragments into a container
+   with at least twice their support. Reads move with the models.
 
 The diagram is consistent with the source and tests under the intended setup:
 a genome FASTA and barcode/UMI table are supplied. Without a UMI table, support
@@ -452,6 +515,9 @@ flightcollapse run -c flightcollapse.config.json \
 - `{prefix}.secondpass.tsv`: one row per second-pass decision -- the mono-exon
   class or the surviving terminal tier, the verdict, the reason, and the
   transcript a replaced model was inferred from
+- `{prefix}.posthoc.tsv`: one row per 0.6.0 consolidation decision -- which
+  model was merged (3' rule) or removed as a fragment, its support, and the
+  model id its reads were folded into
 - `{prefix}_umi_corrected_isoform_matrix.mtx` plus row/column metadata: molecule
   matrix when a barcode/UMI table is supplied
 - `{prefix}.qc.json` / `{prefix}.qc.md`: validation and read-accounting report
