@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+type: software
+title: FlightCollapse
+version: "0.6.3"
+message: "If you use FlightCollapse, please cite this software version."
+authors:
+  - given-names: Irina
+    family-names: Khven
+repository-code: "https://github.com/irinakhven/flightcollapse"
+license: MIT
+abstract: >-
+  FlightCollapse builds transcript models from aligned single-cell long reads
+  from FLIGHT-seq and other oligo-dT protocols. It groups reads by splice
+  junctions, resolves truncated transcripts and alternative ends, and reports
+  read assignments and cell-by-transcript molecule counts.
+keywords:
+  - FLIGHT-seq
+  - long-read RNA sequencing
+  - single-cell transcriptomics
+  - transcript isoforms

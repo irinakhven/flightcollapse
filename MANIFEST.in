@@ -1,6 +1,5 @@
 include README.md
 include LICENSE
-include PUBLISHING.md
 recursive-include docs *.md *.png *.svg *.pdf
 recursive-include tests *.py
 recursive-include experiments *.py *.md *.sh *.tsv *.txt
@@ -9,3 +8,5 @@ include CHANGELOG.md
 include docs/make_schematic.py
 include docs/make_logic_sheet.py
 include docs/*.html
+include CITATION.cff
+recursive-include docs/sirv *.html *.js *.txt *.tsv

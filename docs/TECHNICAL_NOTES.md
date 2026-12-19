@@ -1,9 +1,7 @@
 # Technical notes from the v0.1.18 source archive
 
-This is the detailed README shipped inside the original v0.1.18 source
-archive. It is retained for implementation context. The top-level README is the
-current installation and evaluation guide; its test count and validation note
-supersede historical counts and unavailable internal-document links below.
+These historical notes describe version 0.1.18. For 0.6.3, see the
+[installation instructions](../README.md#install) and [run guide](USAGE.md).
 
 Reference-anchored collapse of aligned long reads into transcript models, for
 oligo-dT single-cell Iso-Seq (FLIGHT-seq) data. A replacement for
@@ -167,7 +165,7 @@ id with `--set output.id_style=pb`.
 
 ## What it does
 
-See [the algorithm scheme and validation](SCHEME_VALIDATION.md) for the audited
+See [the logic sheet](flightcollapse_logic_v0.6.3.pdf) for the current
 overview. In short:
 
 1. **Junction catalogue first.** 83.5% of distinct junctions in this data are

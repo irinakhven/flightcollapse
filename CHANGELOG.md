@@ -2,10 +2,10 @@
 
 Versions 0.2.0 through 0.4.6 were developed and run internally but never
 published, and no changelog was kept for them. What they changed is described,
-version by version, in the "New in" sections of the README — external 5'-end
-evidence (0.2.0), the terminal end and sample-type profiles (0.3.0), and the
-gate rework behind 0.4.6. The entries below are the ones that were written at
-the time.
+version by version, in [docs/VERSION_HISTORY.md](docs/VERSION_HISTORY.md)
+(formerly the "New in" sections of the README): external 5'-end evidence
+(0.2.0), the terminal end and sample-type profiles (0.3.0), and the gate rework
+behind 0.4.6. The entries below are the ones that were written at the time.
 
 ---
 

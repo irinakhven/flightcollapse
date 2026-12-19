@@ -1,0 +1,49 @@
+sample	arm	N	setting	criterion	models	precision	recall	f1
+BD144_kin	reference_supplied	200	0.6.0 (5' window 100 bp)	exact	75	0.8000	0.8696	0.8333
+BD144_kin	reference_supplied	200	0.6.0 (5' window 100 bp)	chain	75	0.9600	0.8841	0.9205
+BD144_kin	reference_supplied	200	0.6.3 (5' window off)	exact	75	0.8000	0.8696	0.8333
+BD144_kin	reference_supplied	200	0.6.3 (5' window off)	chain	75	0.9600	0.8841	0.9205
+BD144_kin	reference_supplied	500	0.6.0 (5' window 100 bp)	exact	70	0.8571	0.8696	0.8633
+BD144_kin	reference_supplied	500	0.6.0 (5' window 100 bp)	chain	70	0.9571	0.8841	0.9191
+BD144_kin	reference_supplied	500	0.6.3 (5' window off)	exact	70	0.8571	0.8696	0.8633
+BD144_kin	reference_supplied	500	0.6.3 (5' window off)	chain	70	0.9571	0.8841	0.9191
+BD144_kin	annotation_free	200	0.6.0 (5' window 100 bp)	exact	79	0.7342	0.8406	0.7838
+BD144_kin	annotation_free	200	0.6.0 (5' window 100 bp)	chain	79	0.9494	0.8696	0.9077
+BD144_kin	annotation_free	200	0.6.3 (5' window off)	exact	79	0.7342	0.8406	0.7838
+BD144_kin	annotation_free	200	0.6.3 (5' window off)	chain	79	0.9494	0.8696	0.9077
+BD144_kin	annotation_free	500	0.6.0 (5' window 100 bp)	exact	71	0.8169	0.8406	0.8286
+BD144_kin	annotation_free	500	0.6.0 (5' window 100 bp)	chain	71	0.9437	0.8696	0.9051
+BD144_kin	annotation_free	500	0.6.3 (5' window off)	exact	71	0.8169	0.8406	0.8286
+BD144_kin	annotation_free	500	0.6.3 (5' window off)	chain	71	0.9437	0.8696	0.9051
+BD144_HM	reference_supplied	200	0.6.0 (5' window 100 bp)	exact	75	0.8000	0.8696	0.8333
+BD144_HM	reference_supplied	200	0.6.0 (5' window 100 bp)	chain	75	0.9467	0.8841	0.9143
+BD144_HM	reference_supplied	200	0.6.3 (5' window off)	exact	75	0.8000	0.8696	0.8333
+BD144_HM	reference_supplied	200	0.6.3 (5' window off)	chain	75	0.9467	0.8841	0.9143
+BD144_HM	reference_supplied	500	0.6.0 (5' window 100 bp)	exact	69	0.8696	0.8696	0.8696
+BD144_HM	reference_supplied	500	0.6.0 (5' window 100 bp)	chain	69	0.9420	0.8841	0.9121
+BD144_HM	reference_supplied	500	0.6.3 (5' window off)	exact	69	0.8696	0.8696	0.8696
+BD144_HM	reference_supplied	500	0.6.3 (5' window off)	chain	69	0.9420	0.8841	0.9121
+BD144_HM	annotation_free	200	0.6.0 (5' window 100 bp)	exact	84	0.6905	0.8406	0.7582
+BD144_HM	annotation_free	200	0.6.0 (5' window 100 bp)	chain	84	0.9524	0.8551	0.9011
+BD144_HM	annotation_free	200	0.6.3 (5' window off)	exact	84	0.6905	0.8406	0.7582
+BD144_HM	annotation_free	200	0.6.3 (5' window off)	chain	84	0.9524	0.8551	0.9011
+BD144_HM	annotation_free	500	0.6.0 (5' window 100 bp)	exact	72	0.8056	0.8406	0.8227
+BD144_HM	annotation_free	500	0.6.0 (5' window 100 bp)	chain	72	0.9444	0.8551	0.8975
+BD144_HM	annotation_free	500	0.6.3 (5' window off)	exact	72	0.8056	0.8406	0.8227
+BD144_HM	annotation_free	500	0.6.3 (5' window off)	chain	72	0.9444	0.8551	0.8975
+BD144_ND	reference_supplied	200	0.6.0 (5' window 100 bp)	exact	75	0.8000	0.8696	0.8333
+BD144_ND	reference_supplied	200	0.6.0 (5' window 100 bp)	chain	75	0.9467	0.8841	0.9143
+BD144_ND	reference_supplied	200	0.6.3 (5' window off)	exact	75	0.8000	0.8696	0.8333
+BD144_ND	reference_supplied	200	0.6.3 (5' window off)	chain	75	0.9467	0.8841	0.9143
+BD144_ND	reference_supplied	500	0.6.0 (5' window 100 bp)	exact	69	0.8696	0.8696	0.8696
+BD144_ND	reference_supplied	500	0.6.0 (5' window 100 bp)	chain	69	0.9420	0.8841	0.9121
+BD144_ND	reference_supplied	500	0.6.3 (5' window off)	exact	69	0.8696	0.8696	0.8696
+BD144_ND	reference_supplied	500	0.6.3 (5' window off)	chain	69	0.9420	0.8841	0.9121
+BD144_ND	annotation_free	200	0.6.0 (5' window 100 bp)	exact	85	0.6824	0.8406	0.7532
+BD144_ND	annotation_free	200	0.6.0 (5' window 100 bp)	chain	85	0.9529	0.8551	0.9014
+BD144_ND	annotation_free	200	0.6.3 (5' window off)	exact	86	0.6744	0.8406	0.7484
+BD144_ND	annotation_free	200	0.6.3 (5' window off)	chain	86	0.9419	0.8551	0.8964
+BD144_ND	annotation_free	500	0.6.0 (5' window 100 bp)	exact	71	0.8169	0.8406	0.8286
+BD144_ND	annotation_free	500	0.6.0 (5' window 100 bp)	chain	71	0.9437	0.8551	0.8972
+BD144_ND	annotation_free	500	0.6.3 (5' window off)	exact	72	0.8056	0.8406	0.8227
+BD144_ND	annotation_free	500	0.6.3 (5' window off)	chain	72	0.9306	0.8551	0.8912
