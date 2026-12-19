@@ -46,4 +46,7 @@ See the [SIRV guide](docs/sirv/README.md) for matched samples, scoring and offli
 
 ## Citation
 
-Irina Khven. *FlightCollapse* (version 0.6.3). [Software citation](CITATION.cff) · [Release history](CHANGELOG.md) · [MIT licence](LICENSE)
+Khven, I. (2026). *FlightCollapse* (v0.6.3) [Computer software]. Zenodo.
+[10.5281/zenodo.25417801](https://doi.org/10.5281/zenodo.25417801)
+
+[Software citation](CITATION.cff) · [Release history](CHANGELOG.md) · [MIT licence](LICENSE)

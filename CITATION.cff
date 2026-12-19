@@ -2,6 +2,8 @@ cff-version: 1.2.0
 type: software
 title: FlightCollapse
 version: "0.6.3"
+date-released: "2026-12-19"
+doi: "10.5281/zenodo.25417801"
 message: "If you use FlightCollapse, please cite this software version."
 authors:
   - given-names: Irina
